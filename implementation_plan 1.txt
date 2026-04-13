@@ -1,0 +1,77 @@
+# Plano de Implementação: Aplicativo de Economia Doméstica
+
+Este aplicativo possui um escopo considerável, misturando frontend mobile (Android), servidor backend com regras de negócios complexas (Python), integrações com sistemas fiscais (SEFAZ) e gateways de pagamento (Pix).
+
+## User Review Required
+
+> [!IMPORTANT]
+> **Necessidade de aprovação e definição de escopo:**
+> Como este é um aplicativo grande, propomos fatiá-lo. O plano abaixo detalha a criação do escopo inicial (Minimum Viable Product - MVP) do aplicativo. Você aprova começarmos a primeira fase com uma arquitetura usando **React Native (Expo)** para o App e **Python (FastAPI)** com banco de dados analítico estruturado via **SQLAlchemy** para o backend?
+
+> [!WARNING]
+> **Sobre APIs Externas (SEFAZ e PIX):**
+> 1. Para integração real com a leitura de notas fiscais da SEFAZ, são necessários certificados digitais da empresa e convênios com o governo de cada estado, ou a utilização de uma API de terceiros que leia os QR Codes das notas fiscais. Inicialmente, podemos desenvolver a função de câmera com leitura do QR Code (usada nas notas de consumidor e NFC-e) ou simular/usar um Leitor de Texto (OCR) em Python.
+> 2. Para as transferências Pix, utilizaremos um ambiente sandbox (de testes) de algum gateway de pagamentos ou simularemos localmente.
+
+## Proposed Changes
+
+Propomos iniciar o desenvolvimento na pasta `C:\Users\pc\.gemini\antigravity\scratch\economia_domestica`. 
+
+### Arquitetura do Sistema
+- **Frontend (Android):** Aplicativo em JavaScript / React Native (Expo) - permitindo estilizações que emulam CSS / flexbox.
+- **Backend:** Servidor Python usando o framework FastAPI.
+- **Banco de Dados:** Utilizaremos SQL (SQLite inicialmente para ambiente de testes, preparado para migrar para PostgreSQL).
+
+---
+
+### Phase 1: Setup do Projeto e Backend Core (Python + SQL)
+Criação do servidor que vai processar as conversões, lógica do usuário e base de dados.
+
+#### [NEW] backend/main.py
+Servidor FastAPI para gerenciar rotas de API.
+
+#### [NEW] backend/database.py & models.py
+Estruturação da base de dados SQL com tabelas para: 
+- Usuários (Carteira, status de bloqueio de segurança)
+- Transações (Extrato Pix, etc)
+- NFEs / Consumo (Histórico de preços, produtos e estabelecimentos)
+
+#### [NEW] backend/services/currency.py
+Rota ou serviço assíncrono para consumir uma API de conversão de câmbio atualizada globalmente.
+
+---
+
+### Phase 2: Frontend App (Javascript / CSS / UI)
+Desenvolvimento do app mobile.
+
+#### [NEW] app/App.js (React Native)
+Casca principal do aplicativo com o sistema de navegação.
+
+#### [NEW] app/screens/Dashboard.js
+Tela exibindo as finanças, atalhos, e relatórios de analise de consumo comparativo baseados no histórico do usuário.
+
+#### [NEW] app/screens/Scanner.js
+Integração com a câmera para scanner de Notas Fiscais, extraindo os dados e chamando nosso servidor para o cálculo de restituição (mock da SEFAZ).
+
+---
+
+### Phase 3: Funcionalidades de Pagamento e Segurança
+#### [NEW] backend/services/wallet.py
+Lógica de movimentação da carteira (depósitos e envios via Pix).
+
+#### [NEW] app/screens/Wallet.js
+Interface contendo o botão de segurança. A ação acionará a rota no backend que salva a data/hora do bloqueio na base SQL e rejeita pedidos de saque nas próximas 24hrs de forma inteligente. 
+
+## Open Questions
+
+> [!IMPORTANT]
+> 1. Você tem preferência por como o design deve se parecer? (Ex: Tema claro/escuro, cores primárias, foco em gráficos?)
+> 2. Sobre o scanner da nota fiscal: no momento você quer que simulemos a leitura do QR code que devolve uma aprovação fake de % de cashback, ou deseja configurar chaves reais de alguma API OCR?
+> 3. Devo iniciar criando a estrutura do projeto no diretório `C:\Users\pc\.gemini\antigravity\scratch\economia_domestica` (uma vez que não há um workspace ativo)?
+
+## Verification Plan
+
+### Testes Automáticos e Manuais
+- Executar o banco de dados SQL e servidor Python localmente e validar o cadastro e as requisições de câmbio via Swagger.
+- Lançar o frontend React Native usando `npx expo start` abrindo interface local onde a lógica Javascript/CSS/UI poderá ser testada.
+- Simular o bloqueio de segurança da carteira alterando o status e verificando se os pagamentos não funcionam nas 24h seguintes.
